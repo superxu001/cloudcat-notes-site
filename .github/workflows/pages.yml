@@ -1,4 +1,4 @@
-name: Deploy official site to GitHub Pages
+name: Deploy official site
 
 on:
   push:
@@ -6,42 +6,31 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Assemble site
         run: |
-          mkdir -p _site
-          cat site/p1.b64 site/p2.b64 site/p3.b64 | tr -d '\n\r ' | base64 -d | gunzip > _site/index.html
-          touch _site/.nojekyll
-          ls -lh _site/index.html
-          grep -c 'github.com/superxu001/cloudcat-notes/releases/download' _site/index.html
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          mkdir -p public
+          cat site/p1.b64 site/p2.b64 site/p3.b64 | tr -d '\n\r ' | base64 -d | gunzip > public/index.html
+          touch public/.nojekyll
+          ls -lh public/index.html
+          grep -c 'github.com/superxu001/cloudcat-notes/releases/download' public/index.html
+      - name: Publish to gh-pages
+        run: |
+          cd public
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b gh-pages
+          git add -A
+          git commit -m "Deploy site"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
